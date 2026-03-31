@@ -11,7 +11,7 @@ APP_DESCRIPTION = "A simple tool to compress images and media inside PowerPoint 
 CX_FREEZE_ICON = "assets/icon.ico"
 
 SOCIAL_GITHUB_URL = "https://github.com/SnoopyCodeX"
-SOCIAL_FACEBOOK_URL = "https://www.facebook.com/johnroycalimlim"
+SOCIAL_FACEBOOK_URL = "https://www.facebook.com/jhnrylpd21"
 
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".svg")
 VIDEO_EXTS = (".mp4", ".mov", ".avi", ".wmv", ".mkv", ".m4v", ".webm")
