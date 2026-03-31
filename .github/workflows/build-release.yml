@@ -1,0 +1,156 @@
+name: Build + Installer + Release
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: write
+
+jobs:
+  detect_version_bump:
+    name: Detect version bump
+    runs-on: windows-latest
+    outputs:
+      bumped: ${{ steps.detect.outputs.bumped }}
+      version: ${{ steps.detect.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect changed version
+        id: detect
+        shell: pwsh
+        run: |
+          $issPath = ".\installer.iss"
+          $constantsPath = ".\src\constants\__init__.py"
+
+          $issNow = Get-Content -Raw $issPath
+          $issNowMatch = [regex]::Match($issNow, '(?m)^\s*AppVersion\s*=\s*(.+?)\s*$')
+          if (-not $issNowMatch.Success) { throw "Could not find AppVersion in installer.iss" }
+          $issVersionNow = $issNowMatch.Groups[1].Value.Trim()
+
+          $constantsNow = Get-Content -Raw $constantsPath
+          $constantsNowMatch = [regex]::Match($constantsNow, '(?m)^\s*APP_VERSION\s*=\s*"(.+?)"\s*$')
+          if (-not $constantsNowMatch.Success) { throw "Could not find APP_VERSION in src/constants/__init__.py" }
+          $constantsVersionNow = $constantsNowMatch.Groups[1].Value.Trim()
+
+          if ($issVersionNow -ne $constantsVersionNow) {
+            throw "Version mismatch: installer.iss=$issVersionNow, src/constants/__init__.py=$constantsVersionNow"
+          }
+
+          $hasParent = $true
+          git rev-parse HEAD^ *> $null
+          if ($LASTEXITCODE -ne 0) { $hasParent = $false }
+
+          if (-not $hasParent) {
+            # Initial push has no previous commit; build/release once to validate pipeline.
+            "bumped=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "version=$issVersionNow" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            exit 0
+          }
+
+          $issPrevRaw = git show HEAD^:installer.iss 2>$null
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($issPrevRaw)) {
+            "bumped=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "version=$issVersionNow" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            exit 0
+          }
+
+          $issPrevMatch = [regex]::Match($issPrevRaw, '(?m)^\s*AppVersion\s*=\s*(.+?)\s*$')
+          if (-not $issPrevMatch.Success) {
+            "bumped=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "version=$issVersionNow" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            exit 0
+          }
+
+          $issVersionPrev = $issPrevMatch.Groups[1].Value.Trim()
+          $bumped = ($issVersionNow -ne $issVersionPrev)
+
+          "bumped=$($bumped.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "version=$issVersionNow" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+  build_windows_release:
+    name: Windows build + release
+    needs: detect_version_bump
+    if: ${{ needs.detect_version_bump.outputs.bumped == 'true' }}
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Build with cx_Freeze
+        shell: pwsh
+        run: |
+          python .\cx_freeze_setup.py build
+          if (!(Test-Path ".\cx_freeze_build")) { throw "Expected cx_Freeze output folder cx_freeze_build not found." }
+
+      - name: Install Inno Setup (iscc)
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue)
+          if (-not $iscc) { throw "iscc.exe not found after installing Inno Setup." }
+          iscc.exe /?
+
+      - name: Build installer (.iss)
+        shell: pwsh
+        run: |
+          iscc.exe /Qp .\installer.iss
+
+      - name: Collect release artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ".\release" | Out-Null
+
+          $setupExe = Get-ChildItem -Path "." -Recurse -File -Filter "pptx-compressor-setup*.exe" |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if (-not $setupExe) { throw "Installer output not found (expected pptx-compressor-setup*.exe somewhere in repo)." }
+
+          Copy-Item -Force $setupExe.FullName ".\release\"
+
+          if (Test-Path ".\cx_freeze_build") {
+            Compress-Archive -Path ".\cx_freeze_build\*" -DestinationPath ".\release\cx_freeze_build.zip" -Force
+          }
+
+          Get-ChildItem ".\release" -File | Format-Table Name, Length
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: release/*
+
+      - name: Compute release tag
+        id: tag
+        shell: pwsh
+        run: |
+          $version = "${{ needs.detect_version_bump.outputs.version }}"
+          $tag = "v$version-build.$env:GITHUB_RUN_NUMBER"
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Create GitHub Release (attach binaries)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: PPTX Compressor ${{ steps.tag.outputs.version }} (build ${{ github.run_number }})
+          files: |
+            release/*
+          generate_release_notes: true
