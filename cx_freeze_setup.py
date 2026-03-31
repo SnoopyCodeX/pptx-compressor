@@ -5,7 +5,6 @@ from src.constants import APP_AUTHOR, APP_COPYRIGHT, APP_DESCRIPTION, APP_NAME, 
 # === Build options ===
 build_options = {
     "optimize": 2,
-    "include_path": ["src"],
     "include_files": [
         ("assets", "assets"),
         ("shared/pptx_compressor.dll", "pptx_compressor.dll")
