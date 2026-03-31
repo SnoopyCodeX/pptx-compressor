@@ -23,7 +23,7 @@ jobs:
       version: ${{ steps.detect.outputs.version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 2
 
@@ -86,10 +86,16 @@ jobs:
     runs-on: windows-latest
 
     steps:
+      - name: Set PYTHONPATH
+        run: echo "PYTHONPATH=$GITHUB_WORKSPACE" >> $GITHUB_ENV
+
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           lfs: true
+          fetch-depth: 2
+      - run: |
+          git checkout HEAD^
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -100,25 +106,20 @@ jobs:
       - name: Install Python dependencies
         shell: pwsh
         run: |
-          # Initialize venv
-          python -m venv .venv
-
-          .venv/Scripts/pip install --upgrade pip
-          .venv/Scripts/pip install -r requirements.txt
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
 
           # Ensure cx_Freeze is available; install only if missing.
-          .venv/Scripts/pip show cx_Freeze 2>$null
+          python -m pip show cx_Freeze 2>$null
           if ($LASTEXITCODE -ne 0) {
-            .venv/Scripts/pip install cx_Freeze==8.4.0
+            python -m pip install cx_Freeze==8.4.0
           }
 
       - name: Build with cx_Freeze
         shell: pwsh
         run: |
-          .venv/Scripts/python .\cx_freeze_setup.py build
+          python .\cx_freeze_setup.py build
           if (!(Test-Path ".\cx_freeze_build")) { throw "Expected cx_Freeze output folder cx_freeze_build not found." }
-        env:
-          PYTHONPATH: ${{ github.workspace }}
 
       - name: Build installer (.iss)
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
