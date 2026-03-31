@@ -1,6 +1,9 @@
 from cx_Freeze import setup, Executable
-
 from src.constants import APP_AUTHOR, APP_COPYRIGHT, APP_DESCRIPTION, APP_NAME, APP_VERSION, CX_FREEZE_ICON
+import os, sys
+
+# Forces cx_freeze to search for modules in the current directory (where setup.py is located)
+sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 # === Build options ===
 build_options = {
