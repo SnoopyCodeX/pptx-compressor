@@ -113,6 +113,7 @@ jobs:
       - name: Build with cx_Freeze
         shell: pwsh
         run: |
+          .\.venv\Scripts\activate
           python .\cx_freeze_setup.py build
           if (!(Test-Path ".\cx_freeze_build")) { throw "Expected cx_Freeze output folder cx_freeze_build not found." }
         env:
