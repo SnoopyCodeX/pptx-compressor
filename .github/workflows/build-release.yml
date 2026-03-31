@@ -3,6 +3,13 @@ name: Build + Installer + Release
 on:
   push:
     branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: "Force build even if version has not changed"
+        required: false
+        default: "false"
+        type: boolean
 
 permissions:
   contents: write
@@ -75,7 +82,7 @@ jobs:
   build_windows_release:
     name: Windows build + release
     needs: detect_version_bump
-    if: ${{ needs.detect_version_bump.outputs.bumped == 'true' }}
+    if: ${{ needs.detect_version_bump.outputs.bumped == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.force_build == 'true') }}
     runs-on: windows-latest
 
     steps:
@@ -93,6 +100,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          # Ensure cx_Freeze is available; install only if missing.
+          python -m pip show cx_Freeze 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            python -m pip install cx_Freeze
+          }
 
       - name: Build with cx_Freeze
         shell: pwsh
@@ -103,7 +115,13 @@ jobs:
       - name: Install Inno Setup (iscc)
         shell: pwsh
         run: |
-          choco install innosetup --no-progress -y
+          # Install Inno Setup only if not already present
+          $hasInno = choco list --local-only --exact innosetup 2>$null
+          if (-not $hasInno) {
+            choco install innosetup --no-progress -y
+          } else {
+            Write-Host "Inno Setup already installed via Chocolatey. Skipping install."
+          }
           $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue)
           if (-not $iscc) { throw "iscc.exe not found after installing Inno Setup." }
           iscc.exe /?
