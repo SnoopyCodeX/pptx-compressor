@@ -3,8 +3,8 @@ from typing import Literal
 from PyQt5 import QtWidgets, QtCore, QtGui
 import qtawesome as qta
 
-from src.ui.components import DropZone
-from src.ui.components import FileQueue
+from src.ui.components.dropzone import DropZone
+from src.ui.components.file_queue import FileQueue
 
 class HomePage(QtWidgets.QWidget):
     file_dropped = QtCore.pyqtSignal(str)

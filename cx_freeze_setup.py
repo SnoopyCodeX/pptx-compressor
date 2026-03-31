@@ -5,6 +5,7 @@ from src.constants import APP_AUTHOR, APP_COPYRIGHT, APP_DESCRIPTION, APP_NAME, 
 # === Build options ===
 build_options = {
     "optimize": 2,
+    "packages": ["src.ui.components.file_queue"],
     "include_files": [
         ("assets", "assets"),
         ("shared/pptx_compressor.dll", "pptx_compressor.dll")
