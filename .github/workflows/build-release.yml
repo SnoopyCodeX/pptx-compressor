@@ -129,7 +129,7 @@ jobs:
       - name: Build installer (.iss)
         shell: pwsh
         run: |
-          iscc.exe /Qp .\installer.iss
+          iscc.exe /Qp ".\installer.iss"
 
       - name: Collect release artifacts
         shell: pwsh
