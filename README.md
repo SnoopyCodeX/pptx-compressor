@@ -2,11 +2,7 @@
 
 **PPTX Compressor** is a Windows desktop app that helps reduce the size of PowerPoint (`.pptx`) files by compressing embedded images/media—without changing your slide layout.
 
-- **Platform**: Windows 10+  
-- **UI**: PyQt5  
-- **Packaging**: cx_Freeze (app build) + Inno Setup 6 (installer)  
-
----
+![pptx-compressor](./images/pptx_compressor_ad.jpg)
 
 ## Highlights
 
@@ -27,7 +23,7 @@ Releases are published automatically by GitHub Actions. See the project’s **Re
 ### Requirements
 
 - **Windows 10+**
-- **Python 3.11** (recommended)
+- **Python 3.12** (recommended)
 - **Inno Setup 6** (only needed to build the installer)
 
 ### Setup
@@ -129,4 +125,3 @@ Contributions are welcome.
 ## License
 
 License information (if/when added) will live in `LICENSE`.
-
