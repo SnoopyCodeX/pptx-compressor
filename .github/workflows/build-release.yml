@@ -105,7 +105,7 @@ jobs:
           # Ensure cx_Freeze is available; install only if missing.
           python -m pip show cx_Freeze 2>$null
           if ($LASTEXITCODE -ne 0) {
-            python -m pip install cx_Freeze
+            python -m pip install cx_Freeze==8.4.0
           }
 
       - name: Build with cx_Freeze
