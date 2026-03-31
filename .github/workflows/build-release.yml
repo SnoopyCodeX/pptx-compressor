@@ -100,6 +100,8 @@ jobs:
       - name: Install Python dependencies
         shell: pwsh
         run: |
+          python -m venv .venv
+          .\.venv\Scripts\activate
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           # Ensure cx_Freeze is available; install only if missing.
