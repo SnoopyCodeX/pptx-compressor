@@ -113,6 +113,8 @@ jobs:
         run: |
           python .\cx_freeze_setup.py build
           if (!(Test-Path ".\cx_freeze_build")) { throw "Expected cx_Freeze output folder cx_freeze_build not found." }
+        env:
+          PYTHONPATH: ${{ github.workspace }}
 
       - name: Build installer (.iss)
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
