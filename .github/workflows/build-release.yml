@@ -8,7 +8,7 @@ on:
       force_build:
         description: "Force build even if version has not changed"
         required: false
-        default: "false"
+        default: false
         type: boolean
 
 permissions:
@@ -112,24 +112,11 @@ jobs:
           python .\cx_freeze_setup.py build
           if (!(Test-Path ".\cx_freeze_build")) { throw "Expected cx_Freeze output folder cx_freeze_build not found." }
 
-      - name: Install Inno Setup (iscc)
-        shell: pwsh
-        run: |
-          # Install Inno Setup only if not already present
-          $hasInno = choco list --local-only --exact innosetup 2>$null
-          if (-not $hasInno) {
-            choco install innosetup --no-progress -y
-          } else {
-            Write-Host "Inno Setup already installed via Chocolatey. Skipping install."
-          }
-          $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue)
-          if (-not $iscc) { throw "iscc.exe not found after installing Inno Setup." }
-          iscc.exe /?
-
       - name: Build installer (.iss)
-        shell: pwsh
-        run: |
-          iscc.exe /Qp ".\installer.iss"
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
+        with:
+          path: .\installer.iss
+          options: "/Qp"
 
       - name: Collect release artifacts
         shell: pwsh
