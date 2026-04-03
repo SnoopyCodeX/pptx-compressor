@@ -1,6 +1,6 @@
 [Setup]
 AppName=PPTX Compressor
-AppVersion=1.1.0
+AppVersion=1.0.2
 AppPublisher=SnoopyCodeX
 AppPublisherURL=https://pptx-compressor.snoopycodex.ph
 AppCopyright=Copyright (C) 2025 SnoopyCodeX
