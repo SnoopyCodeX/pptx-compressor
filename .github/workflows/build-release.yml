@@ -141,6 +141,7 @@ jobs:
           Copy-Item -Force $setupExe.FullName ".\release\pptx-compressor-setup-$version.exe"
 
           if (Test-Path ".\cx_freeze_build") {
+            Copy-Item -Force ".\shared\pptx_compressor.dll" ".\cx_freeze_build"
             Compress-Archive -Path ".\cx_freeze_build\*" -DestinationPath ".\release\pptx-compressor-portable-$version.zip" -Force
           }
 
