@@ -2,7 +2,7 @@ from ctypes import wintypes
 
 
 APP_NAME = "PPTX Compressor"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 APP_TITLE = f"PPTX Compressor — v{APP_VERSION}"
 APP_AUTHOR = "SnoopyCodeX"
 APP_COPYRIGHT = "Copyright (C) 2025 SnoopyCodeX"
