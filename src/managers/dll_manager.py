@@ -1,6 +1,8 @@
 import os
 import sys
+import shutil
 import hashlib
+import subprocess
 from pathlib import Path
 
 import requests
@@ -199,9 +201,13 @@ class DllManager(QtCore.QObject):
         info = self._download_info
         self.dll_download_started.emit(info)
 
+        # Download to a temp location first (user-writable), then copy
+        # to the install dir (may need UAC elevation for Program Files).
+        self._temp_dll_path = str(self._tmp_dir / "pptx_compressor.dll")
+
         self._downloader = AdaptiveDownloader(
             info["download_url"],
-            self._dll_path,
+            self._temp_dll_path,
             tmp_dir=str(self._tmp_dir),
             min_workers=2,
             max_workers=8,
@@ -213,29 +219,109 @@ class DllManager(QtCore.QObject):
         self._downloader.start()
 
     def _on_download_finished(self, success: bool, path: str):
-        if success:
-            # Verify integrity after download
-            expected_sha256 = (self._download_info or {}).get("sha256", "")
-            if expected_sha256:
-                actual = _DllCheckWorker._compute_sha256(path)
-                if actual != expected_sha256:
-                    if self._logger:
-                        self._logger.error("DLL SHA-256 mismatch after download!")
-                    # Remove corrupt file so next launch retries
-                    try:
-                        os.remove(path)
-                    except OSError:
-                        pass
-                    self.dll_download_failed.emit(
-                        "Downloaded file failed integrity check. Please restart the app to retry."
-                    )
-                    self.dll_download_finished.emit(False)
-                    return
-
-            if self._logger:
-                self._logger.info("pptx_compressor.dll downloaded and verified successfully.")
-        else:
+        if not success:
             if self._logger:
                 self._logger.warning("DLL download did not complete.")
+            self.dll_download_finished.emit(False)
+            return
 
-        self.dll_download_finished.emit(success)
+        # Verify integrity
+        expected_sha256 = (self._download_info or {}).get("sha256", "")
+        if expected_sha256:
+            actual = _DllCheckWorker._compute_sha256(path)
+            if actual != expected_sha256:
+                if self._logger:
+                    self._logger.error("DLL SHA-256 mismatch after download!")
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+                self.dll_download_failed.emit(
+                    "Downloaded file failed integrity check. Please restart the app to retry."
+                )
+                self.dll_download_finished.emit(False)
+                return
+
+        # Copy from temp to install directory (may need elevation)
+        self.dll_download_status.emit("Installing components...")
+        if self._dll_path != path:
+            copy_ok = self._copy_to_install_dir(path, self._dll_path)
+            if not copy_ok:
+                self.dll_download_failed.emit(
+                    "Failed to install compression tools.\n"
+                    "The UAC prompt may have been declined or timed out."
+                )
+                self.dll_download_finished.emit(False)
+                return
+
+        if self._logger:
+            self._logger.info("pptx_compressor.dll downloaded, verified, and installed successfully.")
+        self.dll_download_finished.emit(True)
+
+    # ------------------------------------------------------------------ #
+    #  Elevated copy helpers
+    # ------------------------------------------------------------------ #
+    def _copy_to_install_dir(self, src: str, dst: str) -> bool:
+        """Copy src to dst, requesting UAC elevation if a normal copy fails."""
+        # Try normal copy first (works in dev mode or non-protected dirs)
+        try:
+            os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
+            shutil.copy2(src, dst)
+            self._cleanup_temp_dll(src)
+            return True
+        except (PermissionError, OSError) as e:
+            if self._logger:
+                self._logger.info(f"Normal copy failed ({e}), requesting UAC elevation...")
+
+        # Elevated copy via batch file + PowerShell Start-Process -Verb RunAs
+        return self._elevated_copy(src, dst)
+
+    def _elevated_copy(self, src: str, dst: str) -> bool:
+        """Copy a file using an elevated (admin) process with UAC prompt."""
+        bat_path = str(self._tmp_dir / "_elevate_copy.bat")
+        try:
+            with open(bat_path, "w") as f:
+                f.write(f'@echo off\ncopy /Y "{src}" "{dst}"\n')
+
+            # Start-Process -Verb RunAs triggers the UAC dialog.
+            # -Wait blocks until the elevated process exits.
+            ps_cmd = (
+                f'Start-Process "{bat_path}"'
+                f' -Verb RunAs -Wait -WindowStyle Hidden'
+            )
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+
+            if os.path.isfile(dst):
+                self._cleanup_temp_dll(src)
+                return True
+
+            if self._logger:
+                self._logger.error("Elevated copy did not produce the destination file.")
+            return False
+        except subprocess.TimeoutExpired:
+            if self._logger:
+                self._logger.error("UAC elevation timed out.")
+            return False
+        except Exception as e:
+            if self._logger:
+                self._logger.error(f"Elevated copy failed: {e}")
+            return False
+        finally:
+            try:
+                os.remove(bat_path)
+            except OSError:
+                pass
+
+    def _cleanup_temp_dll(self, temp_path: str):
+        """Remove the temporary DLL after successful install."""
+        try:
+            if os.path.isfile(temp_path):
+                os.remove(temp_path)
+        except OSError:
+            pass
