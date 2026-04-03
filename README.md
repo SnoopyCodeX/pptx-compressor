@@ -38,6 +38,13 @@ Perfect for students, teachers, professionals, and anyone who needs to share lar
 | 📝 **Real-time Logs** | Live compression log showing per-file progress, size reduction stats, and detailed output |
 | ⚡ **Lightweight Installer** | Small installer that downloads compression tools on first launch — no bloated setup |
 
+## 💻 System Requirements
+
+- **OS:** Windows 10 or later (64-bit)
+- **RAM:** 4 GB minimum (8 GB recommended for large files)
+- **Disk Space:** ~150 MB free space (for app and required compression tools)
+- **Internet:** Required on first launch to download compression tools
+
 ## 📥 Download & Install
 
 1. Go to the [**Releases**](https://github.com/SnoopyCodeX/pptx-compressor/releases/latest) page
@@ -46,12 +53,6 @@ Perfect for students, teachers, professionals, and anyone who needs to share lar
 4. Launch **PPTX Compressor** and start compressing!
 
 > **Note:** On first launch, the app will download the required compression tools (~114 MB). An internet connection is needed for this one-time setup.
-
-## 🖥️ Screenshots
-
-<p align="center">
-  <img src="./images/pptx_compressor_ad.jpg" alt="PPTX Compressor Interface" width="80%">
-</p>
 
 ---
 
