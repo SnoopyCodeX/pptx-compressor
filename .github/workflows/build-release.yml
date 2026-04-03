@@ -141,7 +141,7 @@ jobs:
           Copy-Item -Force $setupExe.FullName ".\release\pptx-compressor-setup-$version.exe"
 
           if (Test-Path ".\cx_freeze_build") {
-            Compress-Archive -Path ".\cx_freeze_build\*" -DestinationPath ".\release\PPTX Compressor ${{ needs.detect_version_bump.outputs.version }}-portable.zip" -Force
+            Compress-Archive -Path ".\cx_freeze_build\*" -DestinationPath ".\release\pptx-compressor-portable-$version.zip" -Force
           }
 
           # Copy the DLL as a separate release asset (downloaded by the app on first launch)
