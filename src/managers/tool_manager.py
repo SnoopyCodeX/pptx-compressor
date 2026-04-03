@@ -37,6 +37,15 @@ class ToolManager():
             exe_dir = os.path.dirname(os.path.abspath(sys.argv[0]))
             return os.path.join(exe_dir, "shared", self._dll_name)
 
+    @staticmethod
+    def is_dll_available(dll_name: str = "pptx_compressor.dll") -> bool:
+        """Check if the DLL file exists at the expected location."""
+        if getattr(sys, "frozen", False):
+            path = os.path.join(os.path.dirname(sys.executable), dll_name)
+        else:
+            path = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), "shared", dll_name)
+        return os.path.isfile(path)
+
     def _extract_resource(self, h_module: int, resource_id: str, suffix: str):
         data = win32api.LoadResource(h_module, win32con.RT_RCDATA, resource_id)
         with tempfile.NamedTemporaryFile('wb', suffix=suffix, delete=False) as temp:

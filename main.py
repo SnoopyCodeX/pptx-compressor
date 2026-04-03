@@ -7,7 +7,7 @@ from src.constants import APP_AUTHOR, APP_AUTHOR_DOMAIN, APP_NAME, APP_VERSION, 
 from src.ui.components import StartupSplash
 from src.ui.gui import PPTXCompressorWindow
 from src.utils import add_window_shadow, is_windows_11
-from src.managers import LogManager, SettingsManager, UpdateManager
+from src.managers import DllManager, LogManager, SettingsManager, UpdateManager
 
 if __name__ == "__main__":
     settings = SettingsManager()
@@ -61,7 +61,15 @@ if __name__ == "__main__":
         # safer: apply shadow after window is shown
         QtCore.QTimer.singleShot(0, lambda: add_window_shadow(window.winId().__int__(), dark_mode=False, use_mica=is_windows_11()))
 
+    # ------------------------------------------------------------------ #
+    #  Managers
+    # ------------------------------------------------------------------ #
+    dll_manager = DllManager(logger)
     update_manager = UpdateManager(settings, logger)
+
+    # ------------------------------------------------------------------ #
+    #  Splash screen
+    # ------------------------------------------------------------------ #
     current_theme = str(settings.get("theme", "light")).strip().lower()
     is_dark_theme = current_theme == "dark"
     splash = StartupSplash(
@@ -74,6 +82,80 @@ if __name__ == "__main__":
     def _close_splash_and_launch():
         splash.close()
         _launch_main_window()
+
+    # ================================================================== #
+    #  PHASE 1 — DLL check / download
+    # ================================================================== #
+
+    def _start_dll_check():
+        dll_manager.check_dll()
+
+    # --- DLL check signals ---
+    dll_manager.dll_check_started.connect(splash.show_dll_check_phase)
+
+    def _on_dll_already_present():
+        logger.info("pptx_compressor.dll already present — skipping download.")
+        # DLL is ready, proceed to update check
+        QtCore.QTimer.singleShot(300, _start_update_check)
+
+    dll_manager.dll_already_present.connect(_on_dll_already_present)
+
+    def _on_dll_download_needed(info: dict):
+        size = int(info.get("size") or 0)
+        size_text = f"{size / (1024 * 1024):.2f} MB" if size > 0 else "Unknown size"
+        splash.show_dll_download_phase(size_text)
+        dll_manager.start_download()
+
+    dll_manager.dll_download_needed.connect(_on_dll_download_needed)
+
+    def _on_dll_check_failed(message: str):
+        logger.warning(f"DLL check failed: {message}")
+        # If the DLL already exists locally, continue anyway
+        if dll_manager.is_dll_present():
+            logger.info("DLL exists locally despite check failure — continuing.")
+            QtCore.QTimer.singleShot(300, _start_update_check)
+        else:
+            splash.show_dll_error(
+                "Internet connection is required on first launch to download\n"
+                "the compression tools. Please check your connection and retry."
+            )
+
+    dll_manager.dll_check_failed.connect(_on_dll_check_failed)
+
+    # --- DLL download signals ---
+    dll_manager.dll_download_status.connect(splash.show_download_status)
+    dll_manager.dll_download_progress.connect(splash.update_download_metrics)
+
+    def _on_dll_download_failed(message: str):
+        logger.warning(f"DLL download failed: {message}")
+        splash.show_dll_error(
+            "Failed to download compression tools.\n"
+            "Please check your internet connection and retry."
+        )
+
+    dll_manager.dll_download_failed.connect(_on_dll_download_failed)
+
+    def _on_dll_download_finished(success: bool):
+        if success:
+            splash.show_dll_download_complete()
+            # Proceed to update check after brief pause
+            QtCore.QTimer.singleShot(700, _start_update_check)
+        else:
+            splash.show_dll_error(
+                "Download did not complete.\n"
+                "Please check your internet connection and retry."
+            )
+
+    dll_manager.dll_download_finished.connect(_on_dll_download_finished)
+
+    # Retry button on DLL error → re-run the whole DLL check
+    splash.retry_dll_requested.connect(lambda: _start_dll_check())
+    # Quit button on DLL error → exit application
+    splash.quit_requested.connect(app.quit)
+
+    # ================================================================== #
+    #  PHASE 2 — App update check / download  (existing behaviour)
+    # ================================================================== #
 
     def _launch_installer_and_exit(installer_path: str):
         try:
@@ -147,7 +229,9 @@ if __name__ == "__main__":
     splash.continue_requested.connect(_close_splash_and_launch)
     splash.install_requested.connect(update_manager.start_download)
 
-    # Show normal splash briefly before update-check stage.
-    QtCore.QTimer.singleShot(700, _start_update_check)
+    # ================================================================== #
+    #  Kick off: boot splash → DLL check → update check → main window
+    # ================================================================== #
+    QtCore.QTimer.singleShot(700, _start_dll_check)
 
     sys.exit(app.exec_())

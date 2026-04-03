@@ -4,6 +4,8 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 class StartupSplash(QtWidgets.QWidget):
     continue_requested = QtCore.pyqtSignal()
     install_requested = QtCore.pyqtSignal()
+    retry_dll_requested = QtCore.pyqtSignal()
+    quit_requested = QtCore.pyqtSignal()
 
     def __init__(self, icon_path: str, is_dark: bool = False, parent=None):
         super().__init__(parent)
@@ -100,6 +102,7 @@ class StartupSplash(QtWidgets.QWidget):
         self._hide_metrics()
 
     def show_checking_phase(self):
+        self._restore_default_button_signals()
         self.subtitle_label.setText("Checking for update...")
         self.status_label.setText("Looking for the latest release...")
         self.progress_bar.setRange(0, 0)
@@ -164,6 +167,58 @@ class StartupSplash(QtWidgets.QWidget):
         self.continue_button.setVisible(True)
         self.continue_button.setText("Continue Without Updating")
         self.install_button.setVisible(False)
+
+    # ---- DLL download phases ----
+
+    def show_dll_check_phase(self):
+        self.subtitle_label.setText("Checking required components...")
+        self.status_label.setText("Verifying compression tools...")
+        self.progress_bar.setRange(0, 0)  # indeterminate
+        self.release_note_label.setText("")
+        self._hide_action_buttons()
+        self._hide_metrics()
+
+    def show_dll_download_phase(self, size_text: str):
+        self.subtitle_label.setText("Downloading required components")
+        self.status_label.setText("Downloading compression tools...")
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.release_note_label.setText(f"pptx_compressor.dll • {size_text}")
+        self._show_metrics()
+        self._hide_action_buttons()
+
+    def show_dll_download_complete(self):
+        self.subtitle_label.setText("Components ready")
+        self.status_label.setText("All required components are installed!")
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(100)
+        self._hide_action_buttons()
+        self._hide_metrics()
+
+    def show_dll_error(self, message: str):
+        self.subtitle_label.setText("Download failed")
+        self.status_label.setText(message)
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self._hide_metrics()
+
+        # Rewire buttons for DLL retry/quit
+        self.continue_button.setVisible(True)
+        self.continue_button.setText("Retry Download")
+        try:
+            self.continue_button.clicked.disconnect()
+        except TypeError:
+            pass
+        self.continue_button.clicked.connect(self.retry_dll_requested.emit)
+
+        self.install_button.setVisible(True)
+        self.install_button.setText("Quit")
+        try:
+            self.install_button.clicked.disconnect()
+        except TypeError:
+            pass
+        self.install_button.clicked.connect(self.quit_requested.emit)
+
 
     def set_theme(self, is_dark: bool):
         if is_dark:
@@ -251,6 +306,21 @@ class StartupSplash(QtWidgets.QWidget):
             QPushButton:hover { background: #1d4ed8; }
             """
         )
+
+    def _restore_default_button_signals(self):
+        """Re-wire buttons back to the default update-phase signals.
+        Called when transitioning from DLL error phase → update phase."""
+        try:
+            self.continue_button.clicked.disconnect()
+        except TypeError:
+            pass
+        self.continue_button.clicked.connect(self.continue_requested.emit)
+
+        try:
+            self.install_button.clicked.disconnect()
+        except TypeError:
+            pass
+        self.install_button.clicked.connect(self.install_requested.emit)
 
     def _hide_action_buttons(self):
         self.continue_button.setVisible(False)

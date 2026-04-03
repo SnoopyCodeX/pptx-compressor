@@ -10,7 +10,6 @@ build_options = {
     "optimize": 2,
     "include_files": [
         ("assets", "assets"),
-        ("shared/pptx_compressor.dll", "pptx_compressor.dll")
     ],
     "zip_include_packages": ["*"],
     "zip_exclude_packages": ["qtawesome", "pyqttoast"],
