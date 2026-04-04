@@ -208,6 +208,10 @@ Contributions are welcome! Here's how to help:
 
 By using PPTX Compressor, you agree to the [Terms and Conditions](./TERMS.md).
 
+## 🔒 Privacy Policy
+
+PPTX Compressor does not collect any personal data. Read the full [Privacy Policy](./PRIVACY.md).
+
 ## 📜 License
 
 This project is licensed under the **MIT License** — see the [LICENSE](./LICENSE) file for details.
