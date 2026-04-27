@@ -128,9 +128,6 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path ".\unsigned-binaries" | Out-Null
           Copy-Item -Force ".\cx_freeze_build\pptx_compressor.exe" ".\unsigned-binaries\"
-          if (Test-Path ".\shared\pptx_compressor.dll") {
-            Copy-Item -Force ".\shared\pptx_compressor.dll" ".\unsigned-binaries\"
-          }
           Get-ChildItem ".\unsigned-binaries" -File | Format-Table Name, Length
 
       - name: Upload unsigned binaries
@@ -161,13 +158,6 @@ jobs:
             Write-Host "Signed pptx_compressor.exe copied to cx_freeze_build"
           } else {
             throw "Signed pptx_compressor.exe not found in signed-binaries output."
-          }
-
-          if (Test-Path ".\signed-binaries\pptx_compressor.dll") {
-            Copy-Item -Force ".\signed-binaries\pptx_compressor.dll" ".\shared\"
-            Write-Host "Signed pptx_compressor.dll copied to shared"
-          } else {
-            Write-Warning "Signed pptx_compressor.dll not found — skipping."
           }
 
       - name: Build installer (.iss)
