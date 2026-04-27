@@ -47,8 +47,8 @@ Perfect for students, teachers, professionals, and anyone who needs to share lar
 
 ## 📥 Download & Install
 
-1. Go to the [**Releases**](https://github.com/SnoopyCodeX/pptx-compressor/releases/latest) page
-2. Download `pptx-compressor-setup-x.x.x.exe`
+1. Go to the [**Releases**](https://github.com/SnoopyCodeX/pptx-compressor/releases/latest) page or to the official PPTX Compressor's [**website**](https://pptx-compressor.vercel.app).
+2. Download `pptx-compressor-setup-x.x.x.exe` (or click "Download" on the official website)
 3. Run the installer and follow the prompts
 4. Launch **PPTX Compressor** and start compressing!
 
