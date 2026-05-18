@@ -1,4 +1,4 @@
-name: Build + Installer + Release
+name: Build Release
 
 on:
   push:
@@ -123,52 +123,52 @@ jobs:
           python .\cx_freeze_setup.py build
           if (!(Test-Path ".\cx_freeze_build")) { throw "Expected cx_Freeze output folder cx_freeze_build not found." }
 
-      - name: Prepare unsigned binaries for signing
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path ".\unsigned-binaries" | Out-Null
-          Copy-Item -Force ".\cx_freeze_build\pptx_compressor.exe" ".\unsigned-binaries\"
-          if (Test-Path ".\shared\pptx_compressor.dll") {
-            Copy-Item -Force ".\shared\pptx_compressor.dll" ".\unsigned-binaries\"
-          }
-          Get-ChildItem ".\unsigned-binaries" -File | Format-Table Name, Length
+      # - name: Prepare unsigned binaries for signing
+      #   shell: pwsh
+      #   run: |
+      #     New-Item -ItemType Directory -Force -Path ".\unsigned-binaries" | Out-Null
+      #     Copy-Item -Force ".\cx_freeze_build\pptx_compressor.exe" ".\unsigned-binaries\"
+      #     if (Test-Path ".\shared\pptx_compressor.dll") {
+      #       Copy-Item -Force ".\shared\pptx_compressor.dll" ".\unsigned-binaries\"
+      #     }
+      #     Get-ChildItem ".\unsigned-binaries" -File | Format-Table Name, Length
 
-      - name: Upload unsigned binaries
-        id: upload-unsigned-binaries
-        uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-binaries
-          path: unsigned-binaries/*
+      # - name: Upload unsigned binaries
+      #   id: upload-unsigned-binaries
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: unsigned-binaries
+      #     path: unsigned-binaries/*
 
-      - name: Sign exe and DLL with SignPath
-        id: sign-binaries
-        uses: signpath/github-action-submit-signing-request@v2
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          github-artifact-id: ${{ steps.upload-unsigned-binaries.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: ./signed-binaries
-          wait-for-completion-timeout-in-seconds: 600
+      # - name: Sign exe and DLL with SignPath
+      #   id: sign-binaries
+      #   uses: signpath/github-action-submit-signing-request@v2
+      #   with:
+      #     api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      #     organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      #     project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+      #     signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+      #     github-artifact-id: ${{ steps.upload-unsigned-binaries.outputs.artifact-id }}
+      #     wait-for-completion: true
+      #     output-artifact-directory: ./signed-binaries
+      #     wait-for-completion-timeout-in-seconds: 600
 
-      - name: Copy signed binaries back into build tree
-        shell: pwsh
-        run: |
-          if (Test-Path ".\signed-binaries\pptx_compressor.exe") {
-            Copy-Item -Force ".\signed-binaries\pptx_compressor.exe" ".\cx_freeze_build\"
-            Write-Host "Signed pptx_compressor.exe copied to cx_freeze_build"
-          } else {
-            throw "Signed pptx_compressor.exe not found in signed-binaries output."
-          }
+      # - name: Copy signed binaries back into build tree
+      #   shell: pwsh
+      #   run: |
+      #     if (Test-Path ".\signed-binaries\pptx_compressor.exe") {
+      #       Copy-Item -Force ".\signed-binaries\pptx_compressor.exe" ".\cx_freeze_build\"
+      #       Write-Host "Signed pptx_compressor.exe copied to cx_freeze_build"
+      #     } else {
+      #       throw "Signed pptx_compressor.exe not found in signed-binaries output."
+      #     }
 
-          if (Test-Path ".\signed-binaries\pptx_compressor.dll") {
-            Copy-Item -Force ".\signed-binaries\pptx_compressor.dll" ".\shared\"
-            Write-Host "Signed pptx_compressor.dll copied to shared"
-          } else {
-            Write-Warning "Signed pptx_compressor.dll not found — skipping."
-          }
+      #     if (Test-Path ".\signed-binaries\pptx_compressor.dll") {
+      #       Copy-Item -Force ".\signed-binaries\pptx_compressor.dll" ".\shared\"
+      #       Write-Host "Signed pptx_compressor.dll copied to shared"
+      #     } else {
+      #       Write-Warning "Signed pptx_compressor.dll not found — skipping."
+      #     }
 
       - name: Build installer (.iss)
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
@@ -176,54 +176,54 @@ jobs:
           path: .\installer.iss
           options: "/Qp"
 
-      - name: Prepare unsigned installer for signing
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path ".\unsigned-installer" | Out-Null
-          $setupExe = Get-ChildItem -Path "." -Recurse -File -Filter "pptx-compressor-setup*.exe" |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -First 1
-          if (-not $setupExe) { throw "Installer exe not found." }
-          Copy-Item -Force $setupExe.FullName ".\unsigned-installer\"
+      # - name: Prepare unsigned installer for signing
+      #   shell: pwsh
+      #   run: |
+      #     New-Item -ItemType Directory -Force -Path ".\unsigned-installer" | Out-Null
+      #     $setupExe = Get-ChildItem -Path "." -Recurse -File -Filter "pptx-compressor-setup*.exe" |
+      #       Sort-Object LastWriteTime -Descending |
+      #       Select-Object -First 1
+      #     if (-not $setupExe) { throw "Installer exe not found." }
+      #     Copy-Item -Force $setupExe.FullName ".\unsigned-installer\"
 
-      - name: Upload unsigned installer
-        id: upload-unsigned-installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-installer
-          path: unsigned-installer/*
+      # - name: Upload unsigned installer
+      #   id: upload-unsigned-installer
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: unsigned-installer
+      #     path: unsigned-installer/*
 
-      - name: Sign installer with SignPath
-        id: sign-installer
-        uses: signpath/github-action-submit-signing-request@v1
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          github-artifact-id: ${{ steps.upload-unsigned-installer.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: ./signed-installer
-          wait-for-completion-timeout-in-seconds: 600
+      # - name: Sign installer with SignPath
+      #   id: sign-installer
+      #   uses: signpath/github-action-submit-signing-request@v1
+      #   with:
+      #     api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      #     organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      #     project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+      #     signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+      #     github-artifact-id: ${{ steps.upload-unsigned-installer.outputs.artifact-id }}
+      #     wait-for-completion: true
+      #     output-artifact-directory: ./signed-installer
+      #     wait-for-completion-timeout-in-seconds: 600
 
-      - name: Replace installer with signed version
-        shell: pwsh
-        run: |
-          $signedExe = Get-ChildItem -Path ".\signed-installer" -File -Filter "*.exe" | Select-Object -First 1
-          if (-not $signedExe) { throw "Signed installer not found in signed-installer output." }
+      # - name: Replace installer with signed version
+      #   shell: pwsh
+      #   run: |
+      #     $signedExe = Get-ChildItem -Path ".\signed-installer" -File -Filter "*.exe" | Select-Object -First 1
+      #     if (-not $signedExe) { throw "Signed installer not found in signed-installer output." }
 
-          # Remove the unsigned installer and replace with signed one
-          $unsignedExe = Get-ChildItem -Path "." -Recurse -File -Filter "pptx-compressor-setup*.exe" |
-            Where-Object { $_.DirectoryName -notmatch 'signed-installer|unsigned-installer|release' } |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -First 1
-          if ($unsignedExe) {
-            Copy-Item -Force $signedExe.FullName $unsignedExe.FullName
-            Write-Host "Replaced unsigned installer with signed version at $($unsignedExe.FullName)"
-          } else {
-            Copy-Item -Force $signedExe.FullName ".\pptx-compressor-setup.exe"
-            Write-Host "Signed installer placed at .\pptx-compressor-setup.exe"
-          }
+      #     # Remove the unsigned installer and replace with signed one
+      #     $unsignedExe = Get-ChildItem -Path "." -Recurse -File -Filter "pptx-compressor-setup*.exe" |
+      #       Where-Object { $_.DirectoryName -notmatch 'signed-installer|unsigned-installer|release' } |
+      #       Sort-Object LastWriteTime -Descending |
+      #       Select-Object -First 1
+      #     if ($unsignedExe) {
+      #       Copy-Item -Force $signedExe.FullName $unsignedExe.FullName
+      #       Write-Host "Replaced unsigned installer with signed version at $($unsignedExe.FullName)"
+      #     } else {
+      #       Copy-Item -Force $signedExe.FullName ".\pptx-compressor-setup.exe"
+      #       Write-Host "Signed installer placed at .\pptx-compressor-setup.exe"
+      #     }
 
       - name: Collect release artifacts
         shell: pwsh
