@@ -35,7 +35,7 @@ class AboutPage(QtWidgets.QWidget):
         what_layout = QtWidgets.QVBoxLayout(what_group)
         what_text = QtWidgets.QLabel(
             "PPTX Compressor reduces PowerPoint file size by compressing images, videos, and audio directly in your files.\n"
-            "All processing runs locally on your machine."
+            "All processing runs locally on your machine without affecting your layouts and animations."
         )
         what_text.setWordWrap(True)
         what_layout.addWidget(what_text)
@@ -65,7 +65,7 @@ class AboutPage(QtWidgets.QWidget):
         lay.addWidget(links_group)
 
         support_note = QtWidgets.QLabel(
-            "Need help or found an issue? Reach out through the social links above."
+            "Need help or found an issue? Reach out to our <a href='https://pptx-compressor.vercel.app/feedback'>forum</a>."
         )
         support_note.setWordWrap(True)
         lay.addWidget(support_note)
