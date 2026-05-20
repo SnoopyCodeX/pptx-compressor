@@ -123,7 +123,6 @@ jobs:
           python .\cx_freeze_setup.py build
           if (!(Test-Path ".\cx_freeze_build")) { throw "Expected cx_Freeze output folder cx_freeze_build not found." }
 
-<<<<<<< HEAD
       # - name: Prepare unsigned binaries for signing
       #   shell: pwsh
       #   run: |
@@ -133,14 +132,12 @@ jobs:
       #       Copy-Item -Force ".\shared\pptx_compressor.dll" ".\unsigned-binaries\"
       #     }
       #     Get-ChildItem ".\unsigned-binaries" -File | Format-Table Name, Length
-=======
       - name: Prepare unsigned binaries for signing
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path ".\unsigned-binaries" | Out-Null
           Copy-Item -Force ".\cx_freeze_build\pptx_compressor.exe" ".\unsigned-binaries\"
           Get-ChildItem ".\unsigned-binaries" -File | Format-Table Name, Length
->>>>>>> 08cee1196683ef2c283470efaaedfe0f178ab235
 
       # - name: Upload unsigned binaries
       #   id: upload-unsigned-binaries
@@ -172,7 +169,6 @@ jobs:
       #       throw "Signed pptx_compressor.exe not found in signed-binaries output."
       #     }
 
-<<<<<<< HEAD
       #     if (Test-Path ".\signed-binaries\pptx_compressor.dll") {
       #       Copy-Item -Force ".\signed-binaries\pptx_compressor.dll" ".\shared\"
       #       Write-Host "Signed pptx_compressor.dll copied to shared"
@@ -180,8 +176,6 @@ jobs:
       #       Write-Warning "Signed pptx_compressor.dll not found — skipping."
       #     }
 
-=======
->>>>>>> 08cee1196683ef2c283470efaaedfe0f178ab235
       - name: Build installer (.iss)
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
         with:
